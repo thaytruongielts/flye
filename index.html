@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Flyers Reading Practice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #FDFBF8;
+            color: #4A4A4A;
+        }
+        .nav-btn {
+            transition: all 0.3s ease;
+        }
+        .nav-btn.active {
+            background-color: #8D6E63;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .interactive-blank {
+            cursor: pointer;
+            font-weight: 700;
+            color: #A1887F;
+            border-bottom: 2px dotted #A1887F;
+            padding: 0 4px;
+            display: inline-block;
+            min-width: 80px;
+            text-align: center;
+        }
+        .correct-answer {
+            background-color: #D4EDDA;
+            color: #155724;
+            border-radius: 4px;
+            border-bottom: 2px solid #155724;
+        }
+        .incorrect-answer {
+            background-color: #F8D7DA;
+            color: #721C24;
+            border-radius: 4px;
+            border-bottom: 2px solid #721C24;
+            text-decoration: line-through;
+        }
+        .passage-content {
+            line-height: 2.5;
+        }
+        .result-card {
+            border-left: 5px solid #8D6E63;
+        }
+    </style>
+    <!-- Chosen Palette: Soft Neutral -->
+    <!-- Application Structure Plan: Transformed the static text into an interactive quiz SPA. Used tab-based navigation to present one passage at a time, preventing user overload. Each passage is a self-contained quiz with interactive blanks, a 'Check Answers' button for immediate feedback (score + visual highlights), and a 'Try Again' option. This structure gamifies the learning process, making it more engaging and effective for young learners than a simple digital document. -->
+    <!-- Visualization & Content Choices: Passages are rendered as HTML text. Interactive blanks are created using clickable <span> elements that trigger option selection. Goal: Assessment/Practice. Method: Interactive Quiz. Interaction: User selects answers, clicks a button to get immediate color-coded feedback and a score. Justification: This is far more engaging and provides better learning reinforcement than a static text file. Library: Vanilla JS for all logic. NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-[#5D4037]">Interactive Flyers Reading Practice</h1>
+            <p class="mt-2 text-lg text-gray-600">Select a passage and fill in the blanks!</p>
+        </header>
+
+        <nav id="passage-navigation" class="flex flex-wrap justify-center gap-2 sm:gap-4 mb-8">
+        </nav>
+
+        <main id="quiz-container" class="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border border-gray-200 min-h-[300px]">
+        </main>
+
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                id: 'passage-1',
+                title: 'Passage 1: A Trip to the Zoo',
+                content: "Last Saturday, Lily’s class {1} the zoo. They were very {2} because they love animals. First, they saw a giraffe eating {3} on a tree. After lunch, they watched the funny monkeys {4} playing with a ball. Lily said, \"This is the {5} day ever!\"",
+                questions: [
+                    { id: 1, options: ['went', 'go', 'going'], answer: 'went' },
+                    { id: 2, options: ['exciting', 'excited', 'excite'], answer: 'excited' },
+                    { id: 3, options: ['leaf', 'leaves', 'a leaf'], answer: 'leaves' },
+                    { id: 4, options: ['which', 'who', 'what'], answer: 'who' },
+                    { id: 5, options: ['good', 'better', 'best'], answer: 'best' }
+                ]
+            },
+            {
+                id: 'passage-2',
+                title: 'Passage 2: Sports Day',
+                content: "It was Sports Day at school. Tom was very {6} at running. His first race was the egg and spoon race. He tried to run {7} but dropped the egg. His teacher, Miss Green, {8} him not to worry. The next race was the sack race. Tom put his {9} into the big sack. He jumped up and down and finally won a small gold {10}.",
+                questions: [
+                    { id: 6, options: ['good', 'well', 'better'], answer: 'good' },
+                    { id: 7, options: ['quick', 'quickly', 'quickest'], answer: 'quickly' },
+                    { id: 8, options: ['said', 'told', 'spoke'], answer: 'told' },
+                    { id: 9, options: ['foot', 'legs', 'feet'], answer: 'feet' },
+                    { id: 10, options: ['present', 'prize', 'gift'], answer: 'prize' }
+                ]
+            },
+            {
+                id: 'passage-3',
+                title: 'Passage 3: A Trip to the Beach',
+                content: "The family drove to the beach {11} Sunday. It was a sunny day and the sea was very {12}. Mum put on her new swimming costume and ran down to the water. Dad took some photos {14} his camera. They stayed there {15} the sun began to set.",
+                questions: [
+                    { id: 11, options: ['when', 'last', 'next'], answer: 'last' },
+                    { id: 12, options: ['cleanly', 'clean', 'cleaner'], answer: 'clean' },
+                    { id: 14, options: ['with', 'on', 'to'], answer: 'with' },
+                    { id: 15, options: ['since', 'until', 'during'], answer: 'until' }
+                ]
+            },
+            {
+                id: 'passage-4',
+                title: 'Passage 4: Birthday Party Preparation',
+                content: "Next week, it’s Sam’s tenth birthday. He is having a party {16} home. His mum is busy {17} a big chocolate cake. Sam needs to send {18} to all his friends. He hopes everyone will {19} the games. He asked his dad to buy some extra ice cream, {20}.",
+                questions: [
+                    { id: 16, options: ['at', 'in', 'on'], answer: 'at' },
+                    { id: 17, options: ['making', 'to make', 'make'], answer: 'making' },
+                    { id: 18, options: ['inviting', 'invites', 'invitations'], answer: 'invitations' },
+                    { id: 19, options: ['enjoyed', 'enjoy', 'enjoying'], answer: 'enjoy' },
+                    { id: 20, options: ['also', 'too', 'either'], answer: 'too' }
+                ]
+            }
+        ];
+
+        let userAnswers = {};
+        let currentPassageId = quizData[0].id;
+
+        const navigationContainer = document.getElementById('passage-navigation');
+        const quizContainer = document.getElementById('quiz-container');
+
+        function initializeQuiz() {
+            quizData.forEach((passage, index) => {
+                const navButton = document.createElement('button');
+                navButton.textContent = `Passage ${index + 1}`;
+                navButton.dataset.passageId = passage.id;
+                navButton.className = 'nav-btn px-4 py-2 bg-white rounded-lg shadow-sm border border-gray-300 font-semibold text-gray-700 hover:bg-gray-100';
+                if (index === 0) {
+                    navButton.classList.add('active');
+                }
+                navButton.addEventListener('click', () => {
+                    currentPassageId = passage.id;
+                    userAnswers[currentPassageId] = {};
+                    renderPassage(currentPassageId);
+                    updateNavButtons();
+                });
+                navigationContainer.appendChild(navButton);
+            });
+            userAnswers[currentPassageId] = {};
+            renderPassage(currentPassageId);
+        }
+
+        function updateNavButtons() {
+            const buttons = navigationContainer.querySelectorAll('.nav-btn');
+            buttons.forEach(btn => {
+                if (btn.dataset.passageId === currentPassageId) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+        
+        function createSelectDropdown(question) {
+            const select = document.createElement('select');
+            select.className = 'interactive-blank bg-transparent';
+            select.dataset.questionId = question.id;
+
+            const defaultOption = document.createElement('option');
+            defaultOption.textContent = '_______';
+            defaultOption.value = '';
+            select.appendChild(defaultOption);
+            
+            question.options.forEach(opt => {
+                const option = document.createElement('option');
+                option.value = opt;
+                option.textContent = opt;
+                select.appendChild(option);
+            });
+            
+            select.addEventListener('change', (e) => {
+                userAnswers[currentPassageId][question.id] = e.target.value;
+            });
+            
+            return select;
+        }
+
+
+        function renderPassage(passageId) {
+            const passageData = quizData.find(p => p.id === passageId);
+            if (!passageData) return;
+
+            quizContainer.innerHTML = ''; 
+
+            const title = document.createElement('h2');
+            title.textContent = passageData.title;
+            title.className = 'text-2xl font-bold text-[#8D6E63] mb-6 text-center';
+            quizContainer.appendChild(title);
+
+            const contentP = document.createElement('p');
+            contentP.className = 'passage-content text-lg text-gray-700';
+
+            let formattedContent = passageData.content;
+            passageData.questions.forEach(q => {
+                const placeholder = `{${q.id}}`;
+                const selectHTML = `<select class="interactive-blank bg-transparent" data-question-id="${q.id}">
+                                      <option value="">_______</option>
+                                      ${q.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                                    </select>`;
+                formattedContent = formattedContent.replace(placeholder, selectHTML);
+            });
+
+            contentP.innerHTML = formattedContent;
+            quizContainer.appendChild(contentP);
+            
+            quizContainer.querySelectorAll('select').forEach(select => {
+                select.addEventListener('change', e => {
+                    const qId = e.target.dataset.questionId;
+                    userAnswers[currentPassageId][qId] = e.target.value;
+                });
+            });
+
+            const buttonContainer = document.createElement('div');
+            buttonContainer.className = 'mt-8 flex flex-wrap justify-center gap-4';
+
+            const checkButton = document.createElement('button');
+            checkButton.textContent = 'Check Answers';
+            checkButton.className = 'px-6 py-3 bg-[#8D6E63] text-white font-bold rounded-lg shadow-md hover:bg-[#A1887F] transition duration-300';
+            checkButton.onclick = () => checkAnswers(passageId);
+            buttonContainer.appendChild(checkButton);
+
+            const resetButton = document.createElement('button');
+            resetButton.textContent = 'Try Again';
+            resetButton.className = 'px-6 py-3 bg-gray-200 text-gray-800 font-bold rounded-lg hover:bg-gray-300 transition duration-300';
+            resetButton.onclick = () => {
+                userAnswers[currentPassageId] = {};
+                renderPassage(passageId);
+            };
+            buttonContainer.appendChild(resetButton);
+            
+            quizContainer.appendChild(buttonContainer);
+            
+            const resultDiv = document.createElement('div');
+            resultDiv.id = `result-${passageId}`;
+            resultDiv.className = 'mt-6';
+            quizContainer.appendChild(resultDiv);
+        }
+
+        function checkAnswers(passageId) {
+            const passageData = quizData.find(p => p.id === passageId);
+            let score = 0;
+            
+            passageData.questions.forEach(q => {
+                const selectElement = quizContainer.querySelector(`select[data-question-id="${q.id}"]`);
+                const userAnswer = userAnswers[currentPassageId][q.id] || "";
+                
+                selectElement.classList.remove('correct-answer', 'incorrect-answer');
+
+                if (userAnswer === q.answer) {
+                    score++;
+                    selectElement.classList.add('correct-answer');
+                } else {
+                    selectElement.classList.add('incorrect-answer');
+                }
+                selectElement.disabled = true;
+            });
+            
+            const resultDiv = document.getElementById(`result-${passageId}`);
+            const totalQuestions = passageData.questions.length;
+            
+            let message = '';
+            if (score === totalQuestions) {
+                message = `🎉 Excellent! You got all ${totalQuestions} questions correct.`;
+            } else if (score > totalQuestions / 2) {
+                message = `👍 Well done! You got ${score} out of ${totalQuestions} questions correct.`;
+            } else {
+                message = `🤔 Keep trying! You got ${score} out of ${totalQuestions} questions correct.`;
+            }
+
+            resultDiv.innerHTML = `<div class="result-card bg-gray-50 p-4 rounded-lg mt-4 text-center">
+                                      <p class="text-lg font-semibold text-gray-800">${message}</p>
+                                   </div>`;
+        }
+
+        document.addEventListener('DOMContentLoaded', initializeQuiz);
+    </script>
+
+</body>
+</html>
